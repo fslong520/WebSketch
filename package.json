@@ -1,6 +1,6 @@
 {
   "name": "websketch",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "在任意网页上绘图、标注、截图的 Chrome 扩展",
   "private": true,
   "scripts": {

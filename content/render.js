@@ -68,9 +68,11 @@ function drawPreviewShape(ex, ey, shiftKey) {
   previewCtx.globalAlpha = state.opacity;
 
   if (state.dashEnabled) {
-    previewCtx.setLineDash([10, 5]);
+    const lw = state.lineWidth || 3;
+    previewCtx.setLineDash([Math.max(8, lw * 1.5), Math.max(4, lw * 0.8)]);
   } else {
-    previewCtx.setLineDash([6, 4]);
+    const lw = state.lineWidth || 3;
+    previewCtx.setLineDash([Math.max(6, lw * 1.2), Math.max(3, lw * 0.6)]);
   }
 
   const sx = state.startX, sy = state.startY;
@@ -253,37 +255,7 @@ function drawSelectionBox(obj) {
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 5]);
 
-  let bounds;
-  if (obj.type === 'rect') {
-    bounds = { x: obj.x - 5, y: obj.y - 5, width: obj.width + 10, height: obj.height + 10 };
-  } else if (obj.type === 'circle') {
-    bounds = { x: obj.x - obj.radiusX - 5, y: obj.y - obj.radiusY - 5, width: obj.radiusX * 2 + 10, height: obj.radiusY * 2 + 10 };
-  } else if (obj.type === 'freehand' || obj.type === 'eraser') {
-    if (obj.bbox) {
-      bounds = { x: obj.bbox.minX - 5, y: obj.bbox.minY - 5, width: obj.bbox.maxX - obj.bbox.minX + 10, height: obj.bbox.maxY - obj.bbox.minY + 10 };
-    }
-  } else if (obj.type === 'text') {
-    ctx.font = `${obj.fontSize}px ${obj.fontFamily}`;
-    const metrics = ctx.measureText(obj.text);
-    bounds = { x: obj.x - 5, y: obj.y - 5, width: metrics.width + 10, height: obj.fontSize + 10 };
-  } else if (obj.type === 'line' || obj.type === 'arrow') {
-    const minX = Math.min(obj.x1, obj.x2) - 10;
-    const minY = Math.min(obj.y1, obj.y2) - 10;
-    const maxX = Math.max(obj.x1, obj.x2) + 10;
-    const maxY = Math.max(obj.y1, obj.y2) + 10;
-    bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-  } else if (obj.type === 'counter') {
-    const r = obj.radius || 20;
-    bounds = { x: obj.x - r - 5, y: obj.y - r - 5, width: r * 2 + 10, height: r * 2 + 10 };
-  } else if (obj.type === 'coord-grid') {
-    const absX = Math.abs(obj.axisLengthX);
-    const absY = Math.abs(obj.axisLengthY);
-    const minX = obj.originX - absX - 10;
-    const minY = obj.originY - absY - 10;
-    const maxX = obj.originX + absX + 10;
-    const maxY = obj.originY + absY + 10;
-    bounds = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-  }
+  const bounds = getObjectBounds(obj);
 
   if (bounds) {
     ctx.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
@@ -322,7 +294,8 @@ function redrawCanvas() {
     ctx.globalAlpha = obj.opacity !== undefined ? obj.opacity : 1;
 
     if (obj.dashEnabled) {
-      ctx.setLineDash([10, 5]);
+      const lw = obj.lineWidth || 3;
+      ctx.setLineDash([Math.max(8, lw * 1.5), Math.max(4, lw * 0.8)]);
     } else {
       ctx.setLineDash([]);
     }

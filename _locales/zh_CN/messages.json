@@ -6,5 +6,221 @@
   "extensionDescription": {
     "message": "在任意网页上绘图、标注、截图。支持画笔、形状、文字、对象级编辑与旋转功能。",
     "description": "扩展描述"
+  },
+  "toolbar_title": {
+    "message": "绘影 WebSketch",
+    "description": "工具栏标题"
+  },
+  "toolbar_close": {
+    "message": "关闭",
+    "description": "关闭按钮 tooltip"
+  },
+  "tool_brush": {
+    "message": "画笔",
+    "description": "画笔工具"
+  },
+  "tool_eraser": {
+    "message": "橡皮擦",
+    "description": "橡皮擦工具"
+  },
+  "tool_text": {
+    "message": "文字",
+    "description": "文字工具"
+  },
+  "tool_hand": {
+    "message": "选择移动",
+    "description": "选择移动工具（手形）"
+  },
+  "tool_rect": {
+    "message": "矩形",
+    "description": "矩形工具"
+  },
+  "tool_circle": {
+    "message": "圆形",
+    "description": "圆形工具"
+  },
+  "tool_line": {
+    "message": "直线",
+    "description": "直线工具"
+  },
+  "tool_arrow": {
+    "message": "箭头",
+    "description": "箭头工具"
+  },
+  "tool_counter": {
+    "message": "计数圆圈",
+    "description": "计数圆圈工具"
+  },
+  "tool_select": {
+    "message": "框选",
+    "description": "框选工具"
+  },
+  "tool_coord_grid": {
+    "message": "坐标系",
+    "description": "坐标系工具"
+  },
+  "mode_fill": {
+    "message": "填充",
+    "description": "填充模式按钮"
+  },
+  "mode_dash": {
+    "message": "虚线",
+    "description": "虚线模式按钮"
+  },
+  "mode_grid": {
+    "message": "网格",
+    "description": "网格切换按钮"
+  },
+  "mode_reset_counter": {
+    "message": "重置计数",
+    "description": "重置计数按钮"
+  },
+  "action_screenshot": {
+    "message": "截图标注",
+    "description": "截图操作"
+  },
+  "action_undo": {
+    "message": "撤销",
+    "description": "撤销操作"
+  },
+  "action_redo": {
+    "message": "重做",
+    "description": "重做操作"
+  },
+  "action_clear": {
+    "message": "清除",
+    "description": "清空画布"
+  },
+  "action_save": {
+    "message": "保存",
+    "description": "保存图片"
+  },
+  "setting_color": {
+    "message": "颜色",
+    "description": "颜色设置标签"
+  },
+  "setting_palette": {
+    "message": "预设颜色",
+    "description": "预设颜色面板按钮"
+  },
+  "setting_picker": {
+    "message": "取色器",
+    "description": "取色器按钮 aria-label"
+  },
+  "setting_picker_with_key": {
+    "message": "取色器 (P)",
+    "description": "取色器按钮 tooltip（含快捷键）"
+  },
+  "setting_line_width": {
+    "message": "粗细",
+    "description": "线条粗细设置标签"
+  },
+  "setting_opacity": {
+    "message": "透明",
+    "description": "透明度设置标签"
+  },
+  "setting_smooth": {
+    "message": "平滑",
+    "description": "平滑度设置标签"
+  },
+  "setting_font_size": {
+    "message": "字号",
+    "description": "字号设置标签"
+  },
+  "mirror_horizontal": {
+    "message": "水平镜像",
+    "description": "水平镜像按钮"
+  },
+  "mirror_vertical": {
+    "message": "垂直镜像",
+    "description": "垂直镜像按钮"
+  },
+  "tip_color_picker": {
+    "message": "点击屏幕任意位置取色，按 ESC 取消",
+    "description": "取色器提示"
+  },
+  "tip_screenshot": {
+    "message": "拖拽选择截图区域，按 ESC 取消",
+    "description": "截图模式提示"
+  },
+  "msg_copied": {
+    "message": "已复制到剪贴板",
+    "description": "复制成功提示（默认）"
+  },
+  "msg_counter_reset": {
+    "message": "计数已重置为 1",
+    "description": "计数重置提示"
+  },
+  "msg_color_picked": {
+    "message": "已选取颜色: $1",
+    "description": "取色成功提示，$1 为 hex 颜色值"
+  },
+  "msg_counter_value": {
+    "message": "计数: $1",
+    "description": "计数显示，$1 为当前数字"
+  },
+  "msg_saved_with_web_content": {
+    "message": "已保存（含网页内容）",
+    "description": "保存图片成功（含网页截图）"
+  },
+  "msg_saved_and_copied": {
+    "message": "已保存并复制到剪贴板",
+    "description": "保存并复制成功"
+  },
+  "msg_saved_clipboard_failed": {
+    "message": "已保存截图（剪贴板复制失败）",
+    "description": "保存成功但剪贴板复制失败"
+  },
+  "msg_screenshot_failed": {
+    "message": "截图失败: $1",
+    "description": "截图失败提示，$1 为错误信息"
+  },
+  "msg_screenshot_process_failed": {
+    "message": "截图处理失败",
+    "description": "截图处理失败提示"
+  },
+  "msg_unknown_error": {
+    "message": "未知错误",
+    "description": "未知错误文本"
+  },
+  "popup_title": {
+    "message": "网页绘图助手",
+    "description": "弹出窗口标题"
+  },
+  "popup_status_disabled": {
+    "message": "未启用",
+    "description": "绘图状态：未启用"
+  },
+  "popup_status_enabled": {
+    "message": "已启用",
+    "description": "绘图状态：已启用"
+  },
+  "popup_status_desc_disabled": {
+    "message": "点击下方按钮开启绘图模式",
+    "description": "未启用状态下的描述"
+  },
+  "popup_status_desc_enabled": {
+    "message": "当前页面可以使用绘图工具",
+    "description": "已启用状态下的描述"
+  },
+  "popup_btn_enable": {
+    "message": "开启绘图",
+    "description": "开启绘图按钮"
+  },
+  "popup_btn_disable": {
+    "message": "关闭绘图",
+    "description": "关闭绘图按钮"
+  },
+  "popup_page_not_supported": {
+    "message": "此页面不支持绘图功能",
+    "description": "页面不支持提示"
+  },
+  "popup_cannot_enable": {
+    "message": "无法在此页面启用绘图",
+    "description": "启用失败提示"
+  },
+  "popup_footer_supported": {
+    "message": "支持中文输入 ✓",
+    "description": "页脚标注"
   }
 }

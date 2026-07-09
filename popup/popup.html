@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>网页绘图助手</title>
+  <title id="popup-page-title" data-i18n="popup_title"></title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
           <path fill="currentColor" d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2.92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37l-1.34-1.34a.996.996 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a.996.996 0 0 0 0-1.41z"/>
         </svg>
       </div>
-      <h1>网页绘图助手</h1>
+      <h1 data-i18n="popup_title"></h1>
     </header>
     
     <main class="popup-main">
@@ -25,8 +25,8 @@
           </svg>
         </div>
         <div class="status-text">
-          <span class="status-label" id="status-label">未启用</span>
-          <span class="status-desc" id="status-desc">点击下方按钮开启绘图模式</span>
+          <span class="status-label" id="status-label"></span>
+          <span class="status-desc" id="status-desc"></span>
         </div>
       </div>
       
@@ -36,14 +36,14 @@
             <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
           </svg>
         </span>
-        <span class="btn-text" id="btn-text">开启绘图</span>
+        <span class="btn-text" id="btn-text"></span>
       </button>
       
     </main>
     
     <footer class="popup-footer">
       <span id="extension-version">v1.2.0</span>
-      <span>支持中文输入 ✓</span>
+      <span data-i18n="popup_footer_supported"></span>
     </footer>
   </div>
   

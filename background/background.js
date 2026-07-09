@@ -13,7 +13,14 @@ chrome.action.onClicked.addListener(async (tab) => {
   }
 
   async function injectAndToggle(tabId) {
-    await chrome.scripting.executeScript({ target: { tabId }, files: ['content/content.js'] });
+    await chrome.scripting.executeScript({ target: { tabId }, files: [
+      'content/state.js',
+      'content/geometry.js',
+      'content/render.js',
+      'content/tools.js',
+      'content/features.js',
+      'content/main.js'
+    ] });
     await chrome.scripting.insertCSS({ target: { tabId }, files: ['content/content.css'] });
     // 等注入完成
     await new Promise(r => setTimeout(r, 100));

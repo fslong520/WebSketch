@@ -6,5 +6,221 @@
   "extensionDescription": {
     "message": "Draw, annotate, and screenshot on any webpage. Supports brush, shapes, text, object-level editing and rotation.",
     "description": "Extension description"
+  },
+  "toolbar_title": {
+    "message": "HuiYing WebSketch",
+    "description": "Toolbar title"
+  },
+  "toolbar_close": {
+    "message": "Close",
+    "description": "Close button tooltip"
+  },
+  "tool_brush": {
+    "message": "Brush",
+    "description": "Brush tool"
+  },
+  "tool_eraser": {
+    "message": "Eraser",
+    "description": "Eraser tool"
+  },
+  "tool_text": {
+    "message": "Text",
+    "description": "Text tool"
+  },
+  "tool_hand": {
+    "message": "Select & Move",
+    "description": "Hand/Select tool"
+  },
+  "tool_rect": {
+    "message": "Rectangle",
+    "description": "Rectangle tool"
+  },
+  "tool_circle": {
+    "message": "Circle",
+    "description": "Circle tool"
+  },
+  "tool_line": {
+    "message": "Line",
+    "description": "Line tool"
+  },
+  "tool_arrow": {
+    "message": "Arrow",
+    "description": "Arrow tool"
+  },
+  "tool_counter": {
+    "message": "Counter",
+    "description": "Counter circle tool"
+  },
+  "tool_select": {
+    "message": "Marquee",
+    "description": "Marquee select tool"
+  },
+  "tool_coord_grid": {
+    "message": "Coord Grid",
+    "description": "Coordinate grid tool"
+  },
+  "mode_fill": {
+    "message": "Fill",
+    "description": "Fill mode button"
+  },
+  "mode_dash": {
+    "message": "Dash",
+    "description": "Dash mode button"
+  },
+  "mode_grid": {
+    "message": "Grid",
+    "description": "Grid toggle button"
+  },
+  "mode_reset_counter": {
+    "message": "Reset Counter",
+    "description": "Reset counter button"
+  },
+  "action_screenshot": {
+    "message": "Screenshot",
+    "description": "Screenshot action"
+  },
+  "action_undo": {
+    "message": "Undo",
+    "description": "Undo action"
+  },
+  "action_redo": {
+    "message": "Redo",
+    "description": "Redo action"
+  },
+  "action_clear": {
+    "message": "Clear",
+    "description": "Clear canvas"
+  },
+  "action_save": {
+    "message": "Save",
+    "description": "Save image"
+  },
+  "setting_color": {
+    "message": "Color",
+    "description": "Color setting label"
+  },
+  "setting_palette": {
+    "message": "Palette",
+    "description": "Color palette button"
+  },
+  "setting_picker": {
+    "message": "Color Picker",
+    "description": "Color picker button aria-label"
+  },
+  "setting_picker_with_key": {
+    "message": "Color Picker (P)",
+    "description": "Color picker button tooltip (with shortcut)"
+  },
+  "setting_line_width": {
+    "message": "Width",
+    "description": "Line width setting label"
+  },
+  "setting_opacity": {
+    "message": "Opacity",
+    "description": "Opacity setting label"
+  },
+  "setting_smooth": {
+    "message": "Smooth",
+    "description": "Smooth setting label"
+  },
+  "setting_font_size": {
+    "message": "Font Size",
+    "description": "Font size setting label"
+  },
+  "mirror_horizontal": {
+    "message": "Mirror H",
+    "description": "Horizontal mirror button"
+  },
+  "mirror_vertical": {
+    "message": "Mirror V",
+    "description": "Vertical mirror button"
+  },
+  "tip_color_picker": {
+    "message": "Click anywhere on screen to pick color, ESC to cancel",
+    "description": "Color picker tip"
+  },
+  "tip_screenshot": {
+    "message": "Drag to select screenshot area, ESC to cancel",
+    "description": "Screenshot mode tip"
+  },
+  "msg_copied": {
+    "message": "Copied to clipboard",
+    "description": "Copy success tip (default)"
+  },
+  "msg_counter_reset": {
+    "message": "Counter reset to 1",
+    "description": "Counter reset tip"
+  },
+  "msg_color_picked": {
+    "message": "Picked color: $1",
+    "description": "Color pick success, $1 is hex value"
+  },
+  "msg_counter_value": {
+    "message": "Count: $1",
+    "description": "Counter display, $1 is current number"
+  },
+  "msg_saved_with_web_content": {
+    "message": "Saved (with web content)",
+    "description": "Save success with web screenshot"
+  },
+  "msg_saved_and_copied": {
+    "message": "Saved and copied to clipboard",
+    "description": "Save and copy success"
+  },
+  "msg_saved_clipboard_failed": {
+    "message": "Saved (clipboard copy failed)",
+    "description": "Saved but clipboard copy failed"
+  },
+  "msg_screenshot_failed": {
+    "message": "Screenshot failed: $1",
+    "description": "Screenshot failure, $1 is error message"
+  },
+  "msg_screenshot_process_failed": {
+    "message": "Screenshot processing failed",
+    "description": "Screenshot processing failure"
+  },
+  "msg_unknown_error": {
+    "message": "Unknown error",
+    "description": "Unknown error text"
+  },
+  "popup_title": {
+    "message": "Web Drawing Assistant",
+    "description": "Popup window title"
+  },
+  "popup_status_disabled": {
+    "message": "Not Enabled",
+    "description": "Drawing status: disabled"
+  },
+  "popup_status_enabled": {
+    "message": "Enabled",
+    "description": "Drawing status: enabled"
+  },
+  "popup_status_desc_disabled": {
+    "message": "Click the button below to start drawing",
+    "description": "Description when disabled"
+  },
+  "popup_status_desc_enabled": {
+    "message": "Drawing tools ready on this page",
+    "description": "Description when enabled"
+  },
+  "popup_btn_enable": {
+    "message": "Start Drawing",
+    "description": "Enable drawing button"
+  },
+  "popup_btn_disable": {
+    "message": "Stop Drawing",
+    "description": "Disable drawing button"
+  },
+  "popup_page_not_supported": {
+    "message": "Drawing not supported on this page",
+    "description": "Page not supported message"
+  },
+  "popup_cannot_enable": {
+    "message": "Cannot enable drawing on this page",
+    "description": "Enable failed message"
+  },
+  "popup_footer_supported": {
+    "message": "IME Supported ✓",
+    "description": "Footer note about IME support"
   }
 }

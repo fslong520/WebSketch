@@ -57,12 +57,6 @@
     isDraggingToolbar: false,
     toolbarOffsetX: 0,
     toolbarOffsetY: 0,
-    // flameshot风格截图
-    isFlameshotMode: false,
-    flameshotRect: null,
-    flameshotCanvas: null,
-    flameshotCtx: null,
-    flameshotImage: null,
     // 计数圆圈
     counterNumber: 1,
     // 取色器
@@ -140,6 +134,7 @@
   }
 
   let overlay, canvas, ctx, toolbar, textInput, previewCanvas, previewCtx;
+  let _screenshotCanvas, _screenshotCtx; // 截图选区预览
 
   function init() {
     if (canvas && toolbar && overlay) return;
@@ -800,22 +795,22 @@
       return { x: 0, y: 0 };
     }
     function mirrorGroup(axis) {
-      var indices = state.selectedObjects;
+      const indices = state.selectedObjects;
       if (indices.length === 0) return;
-      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      var centers = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      const centers = [];
       indices.forEach(function(idx) {
-        var c = getObjectCenter(state.objects[idx]);
+        const c = getObjectCenter(state.objects[idx]);
         centers.push(c);
         if (c.x < minX) minX = c.x;
         if (c.x > maxX) maxX = c.x;
         if (c.y < minY) minY = c.y;
         if (c.y > maxY) maxY = c.y;
       });
-      var gCx = (minX + maxX) / 2, gCy = (minY + maxY) / 2;
+      const gCx = (minX + maxX) / 2, gCy = (minY + maxY) / 2;
       indices.forEach(function(idx, i) {
-        var obj = state.objects[idx];
-        var c = centers[i];
+        const obj = state.objects[idx];
+        const c = centers[i];
         mirrorObject(obj, axis);
         if (axis === 'h') moveObjectBy(obj, 2 * (gCx - c.x), 0);
         else moveObjectBy(obj, 0, 2 * (gCy - c.y));
@@ -1533,7 +1528,7 @@
 
   function handleDoubleClick(e) {
     if (!state.enabled) return;
-    if (state.isScreenshotMode || state.isFlameshotMode) return;
+    if (state.isScreenshotMode) return;
     if (state.isPickingColor) return;
     // 若输入框已打开，先清掉（文字工具首击弹出空白框的情况）
     if (textInput.style.display === 'block') {
@@ -1977,11 +1972,6 @@
     saveState();
   }
 
-  // 旧 mouse handler——转发至 pointer handler，保持向后兼容
-  function handleMouseDown(e) { handlePointerDown(e); }
-  function handleMouseMove(e) { handlePointerMove(e); }
-  function handleMouseUp(e) { handlePointerUp(e); }
-
   function handleKeyDown(e) {
     // 取色器模式下按 ESC 取消
     if (state.isPickingColor && e.key === 'Escape') {
@@ -2172,7 +2162,6 @@
           toolbar.querySelector('.wph-color').value = hex;
           showCopySuccessTip(`已选取颜色: ${hex}`);
         } catch (e) {
-          console.error('取色失败:', e);
         }
         
         state.isPickingColor = false;
@@ -2207,7 +2196,7 @@
   }
 
   function saveState() {
-    const snapshot = JSON.parse(JSON.stringify(state.objects));
+    const snapshot = structuredClone(state.objects);
     state.history = state.history.slice(0, state.historyIndex + 1);
     state.history.push(snapshot);
     if (state.history.length > state.maxHistory) state.history.shift();
@@ -2217,7 +2206,7 @@
   function undo() {
     if (state.historyIndex > 0) {
       state.historyIndex--;
-      state.objects = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+      state.objects = structuredClone(state.history[state.historyIndex]);
       state.selectedObjects = [];
       redrawCanvas();
     }
@@ -2226,7 +2215,7 @@
   function redo() {
     if (state.historyIndex < state.history.length - 1) {
       state.historyIndex++;
-      state.objects = JSON.parse(JSON.stringify(state.history[state.historyIndex]));
+      state.objects = structuredClone(state.history[state.historyIndex]);
       state.selectedObjects = [];
       redrawCanvas();
     }
@@ -2245,12 +2234,8 @@
     const uiElements = [
       canvas, toolbar, overlay,
       document.getElementById('wph-grid-canvas'),
-      document.getElementById('wph-fs-edit'),
-      document.getElementById('wph-fs-toolbar'),
-      document.getElementById('wph-flameshot-overlay'),
       document.getElementById('wph-screenshot-overlay'),
       document.getElementById('wph-screenshot-tip'),
-      document.getElementById('wph-fs-style'),
       textInput
     ].filter(Boolean);
     
@@ -2304,7 +2289,6 @@
   }
 
   function handleResize() {
-    const oldObjects = JSON.parse(JSON.stringify(state.objects));
     setCanvasSize(canvas);
     ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
     setCanvasSize(previewCanvas);
@@ -2393,7 +2377,6 @@
   // 开始截图模式 - flameshot风格
   function startScreenshot() {
     state.isScreenshotMode = true;
-    state.isFlameshotMode = false; // 不进入 Flameshot 编辑模式
     
     // 创建透明截图遮罩（用户可以看到绘图）
     let screenshotOverlay = document.getElementById('wph-screenshot-overlay');
@@ -2433,10 +2416,10 @@
       z-index: 2147483648;
       pointer-events: none;
     `;
-    state.flameshotCanvas = flameshotOverlay;
-    state.flameshotCtx = flameshotOverlay.getContext('2d');
+    _screenshotCanvas = flameshotOverlay;
+    _screenshotCtx = flameshotOverlay.getContext('2d');
     // 设置 width/height 已重置 transform，这里只需 scale 一次
-    state.flameshotCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    _screenshotCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
     
     // 显示提示
     showScreenshotTip();
@@ -2503,12 +2486,12 @@
     if (tip) tip.remove();
   }
 
-  // 绘制截图选择区域 - flameshot风格
+  // 绘制截图选择区域
   function drawScreenshotOverlay() {
-    const ctx = state.flameshotCtx;
+    const ctx = _screenshotCtx;
     if (!ctx) return;
     
-    ctx.clearRect(0, 0, state.flameshotCanvas.width / window.devicePixelRatio, state.flameshotCanvas.height / window.devicePixelRatio);
+    ctx.clearRect(0, 0, _screenshotCanvas.width / window.devicePixelRatio, _screenshotCanvas.height / window.devicePixelRatio);
     
     const x = Math.min(state.screenshotStartX, state.screenshotEndX);
     const y = Math.min(state.screenshotStartY, state.screenshotEndY);
@@ -2591,7 +2574,6 @@
     const uiElements = [
       canvas, toolbar, overlay,
       document.getElementById('wph-grid-canvas'),
-      document.getElementById('wph-flameshot-overlay'),
       document.getElementById('wph-screenshot-overlay'),
       document.getElementById('wph-screenshot-tip'),
       textInput
@@ -2647,10 +2629,7 @@
             link.href = dataUrl;
             link.click();
             
-            // 复制到剪贴板（在用户手势中直接调用）
-            console.log('WebSketch: 开始复制到剪贴板...');
             try {
-              // 将 data URL 转换为 blob
               fetch(dataUrl)
                 .then(res => res.blob())
                 .then(blob => {
@@ -2659,17 +2638,14 @@
                   ]);
                 })
                 .then(() => {
-                  console.log('WebSketch: 剪贴板复制成功');
                   showCopySuccessTip('已保存并复制到剪贴板');
                   exitScreenshotMode();
                 })
-                .catch(err => {
-                  console.error('WebSketch: 剪贴板复制失败:', err);
+                .catch(() => {
                   showCopySuccessTip('已保存截图（剪贴板复制失败）');
                   exitScreenshotMode();
                 });
             } catch (e) {
-              console.error('WebSketch: 复制到剪贴板异常:', e);
               showCopySuccessTip('已保存截图（剪贴板复制失败）');
               exitScreenshotMode();
             }
@@ -2684,409 +2660,6 @@
     });
   }
   
-  // Flameshot风格编辑模式
-  let fsEditCanvas, fsEditCtx, fsObjects = [], fsHistory = [], fsHistoryIdx = -1;
-  let fsDrawing = false, fsStartX = 0, fsStartY = 0, fsCurrentPath = null;
-  
-  function enterFlameshotEdit(img, x, y, width, height) {
-    state.isFlameshotMode = true;
-    state.flameshotImage = img;
-    fsObjects = [];
-    fsHistory = [];
-    fsHistoryIdx = -1;
-    
-    // 创建编辑画布
-    fsEditCanvas = document.createElement('canvas');
-    fsEditCanvas.id = 'wph-fs-edit';
-    const dpr = window.devicePixelRatio || 1;
-    fsEditCanvas.width = width * dpr;
-    fsEditCanvas.height = height * dpr;
-    fsEditCanvas.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${width}px;height:${height}px;z-index:2147483647;cursor:crosshair;box-shadow:0 0 0 2px #e74c3c;`;
-    document.body.appendChild(fsEditCanvas);
-    
-    fsEditCtx = fsEditCanvas.getContext('2d');
-    fsEditCtx.scale(dpr, dpr);
-    fsEditCtx.drawImage(img, x * dpr, y * dpr, width * dpr, height * dpr, 0, 0, width, height);
-    
-    saveFsState();
-    createFsToolbar(x, y, width, height);
-    bindFsEditEvents();
-  }
-  
-  function createFsToolbar(x, y, width, height) {
-    const tb = document.createElement('div');
-    tb.id = 'wph-fs-toolbar';
-    let tbY = y + height + 12;
-    if (tbY + 50 > window.innerHeight) tbY = y - 55;
-    let tbX = Math.min(x, window.innerWidth - 420);
-    
-    tb.innerHTML = `<span class="fs-drag" title="拖动">⋮⋮</span>
-      <button class="fs-tool active" data-tool="brush" title="画笔(B)">✏️</button>
-      <button class="fs-tool" data-tool="arrow" title="箭头(A)">→</button>
-      <button class="fs-tool" data-tool="rect" title="矩形(R)">▢</button>
-      <button class="fs-tool" data-tool="circle" title="圆形(C)">○</button>
-      <button class="fs-tool" data-tool="line" title="直线(L)">╱</button>
-      <button class="fs-tool" data-tool="text" title="文字(T)">T</button>
-      <button class="fs-tool" data-tool="counter" title="计数圆圈(N)">①</button>
-      <button class="fs-tool" data-tool="coord-grid" title="坐标系(X)">✚</button>
-      <button class="fs-tool" data-tool="eraser" title="橡皮擦(E)">🧹</button>
-      <span class="fs-div"></span>
-      <input type="color" class="fs-color" value="${state.color}">
-      <button class="fs-btn" id="fs-pick" title="取色器(P)">💉</button>
-      <input type="range" class="fs-size" min="1" max="20" value="${state.lineWidth}">
-      <span class="fs-div"></span>
-      <button class="fs-btn" id="fs-undo" title="撤销">↩</button>
-      <button class="fs-btn" id="fs-save" title="保存">💾</button>
-      <button class="fs-btn" id="fs-copy" title="复制">📋</button>
-      <button class="fs-btn fs-close" id="fs-close" title="关闭">✕</button>`;
-    
-    tb.style.cssText = `position:fixed;left:${tbX}px;top:${tbY}px;z-index:2147483649;display:flex;align-items:center;gap:4px;padding:8px 12px;background:rgba(30,30,30,0.95);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,0.4);font-family:Microsoft YaHei,sans-serif;user-select:none;`;
-    document.body.appendChild(tb);
-    
-    // 样式
-    if (!document.getElementById('wph-fs-style')) {
-      const s = document.createElement('style');
-      s.id = 'wph-fs-style';
-      s.textContent = `#wph-fs-toolbar .fs-drag{cursor:move;color:#888;padding:4px;font-size:14px;}#wph-fs-toolbar .fs-drag:hover{color:#fff}#wph-fs-toolbar .fs-div{width:1px;height:20px;background:rgba(255,255,255,0.2);margin:0 4px}#wph-fs-toolbar .fs-tool,#wph-fs-toolbar .fs-btn{width:30px;height:30px;border:none;background:rgba(255,255,255,0.1);color:#fff;border-radius:6px;cursor:pointer;font-size:14px}#wph-fs-toolbar .fs-tool:hover,#wph-fs-toolbar .fs-btn:hover{background:rgba(255,255,255,0.2)}#wph-fs-toolbar .fs-tool.active{background:#e74c3c}#wph-fs-toolbar .fs-close:hover{background:#c0392b}#wph-fs-toolbar .fs-color{width:26px;height:26px;border:none;border-radius:6px;cursor:pointer}#wph-fs-toolbar .fs-size{width:50px;height:4px;appearance:none;background:rgba(255,255,255,0.3);border-radius:2px;cursor:pointer}#wph-fs-toolbar .fs-size::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:#e74c3c}`;
-      document.head.appendChild(s);
-    }
-    
-    // 拖动
-    let dragging = false, ox, oy;
-    tb.querySelector('.fs-drag').addEventListener('mousedown', e => { dragging = true; ox = e.clientX - tb.offsetLeft; oy = e.clientY - tb.offsetTop; e.preventDefault(); });
-    document.addEventListener('mousemove', e => { if (dragging) { tb.style.left = (e.clientX - ox) + 'px'; tb.style.top = (e.clientY - oy) + 'px'; } });
-    document.addEventListener('mouseup', () => { dragging = false; });
-    
-    // 工具
-    tb.querySelectorAll('.fs-tool').forEach(b => b.addEventListener('click', () => { tb.querySelectorAll('.fs-tool').forEach(x => x.classList.remove('active')); b.classList.add('active'); state.tool = b.dataset.tool; }));
-    tb.querySelector('.fs-color').addEventListener('input', e => state.color = e.target.value);
-    tb.querySelector('.fs-size').addEventListener('input', e => state.lineWidth = +e.target.value);
-    
-    // 取色器
-    tb.querySelector('#fs-pick').addEventListener('click', () => {
-      state.isPickingColor = true;
-      fsEditCanvas.style.cursor = 'crosshair';
-      const tip = document.createElement('div');
-      tip.id = 'fs-picker-tip';
-      tip.textContent = '点击图片取色';
-      tip.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.85);color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;z-index:2147483650;';
-      document.body.appendChild(tip);
-    });
-    
-    // 操作
-    tb.querySelector('#fs-undo').addEventListener('click', undoFs);
-    tb.querySelector('#fs-save').addEventListener('click', saveFs);
-    tb.querySelector('#fs-copy').addEventListener('click', copyFs);
-    tb.querySelector('#fs-close').addEventListener('click', exitFs);
-  }
-  
-  function bindFsEditEvents() {
-    const rect = fsEditCanvas.getBoundingClientRect();
-    
-    fsEditCanvas.addEventListener('mousedown', e => {
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      
-      // 取色器模式
-      if (state.isPickingColor) {
-        const dpr = window.devicePixelRatio || 1;
-        const pixel = fsEditCtx.getImageData(mx * dpr, my * dpr, 1, 1).data;
-        const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-        state.color = hex;
-        const tb = document.getElementById('wph-fs-toolbar');
-        if (tb) tb.querySelector('.fs-color').value = hex;
-        state.isPickingColor = false;
-        fsEditCanvas.style.cursor = 'crosshair';
-        const tip = document.getElementById('fs-picker-tip');
-        if (tip) tip.remove();
-        showCopySuccessTip(`已选取颜色: ${hex}`);
-        return;
-      }
-      
-      if (state.tool === 'text') {
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.placeholder = '输入文字...';
-        inp.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;background:#fff;border:2px solid ${state.color};border-radius:4px;padding:4px 8px;font-size:${state.fontSize}px;z-index:2147483650;`;
-        document.body.appendChild(inp);
-        inp.focus();
-        inp.addEventListener('keydown', ev => {
-          if (ev.key === 'Enter' && inp.value.trim()) {
-            fsObjects.push({ type: 'text', x: mx, y: my + state.fontSize, text: inp.value.trim(), color: state.color, fontSize: state.fontSize });
-            redrawFs();
-            saveFsState();
-          }
-          if (ev.key === 'Enter' || ev.key === 'Escape') inp.remove();
-        });
-        return;
-      }
-      
-      // 计数圆圈
-      if (state.tool === 'counter') {
-        const radius = Math.max(15, state.lineWidth * 3);
-        fsObjects.push({
-          type: 'counter',
-          x: mx,
-          y: my,
-          radius: radius,
-          number: state.counterNumber,
-          color: state.color,
-          lineWidth: state.lineWidth
-        });
-        state.counterNumber++;
-        redrawFs();
-        saveFsState();
-        showCopySuccessTip(`计数: ${state.counterNumber - 1}`);
-        return;
-      }
-      
-      fsDrawing = true;
-      // 起点吸附
-      const fsStartSnapped = snapToPoint(mx, my);
-      fsStartX = fsStartSnapped.x; fsStartY = fsStartSnapped.y;
-      if (state.tool === 'brush' || state.tool === 'eraser') {
-        fsCurrentPath = { type: state.tool === 'brush' ? 'freehand' : 'eraser', points: [{ x: mx, y: my }], color: state.color, lineWidth: state.tool === 'eraser' ? state.lineWidth * 3 : state.lineWidth };
-        fsObjects.push(fsCurrentPath);
-      }
-    });
-    
-    fsEditCanvas.addEventListener('mousemove', e => {
-      if (!fsDrawing) return;
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      if (state.tool === 'brush' || state.tool === 'eraser') {
-        if (fsCurrentPath) fsCurrentPath.points.push({ x: mx, y: my });
-        redrawFs();
-      } else if (['rect', 'circle', 'line', 'arrow', 'coord-grid'].includes(state.tool)) {
-        redrawFs();
-        drawFsPreview(fsStartX, fsStartY, mx, my, e.shiftKey);
-      }
-    });
-    
-    fsEditCanvas.addEventListener('mouseup', e => {
-      if (!fsDrawing) return;
-      fsDrawing = false;
-      let mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      
-      // Shift约束
-      const c = constrainShape(fsStartX, fsStartY, mx, my, e.shiftKey);
-      mx = c.ex; my = c.ey;
-      
-      if (state.tool === 'rect') fsObjects.push({ type: 'rect', x: fsStartX, y: fsStartY, width: mx - fsStartX, height: my - fsStartY, color: state.color, lineWidth: state.lineWidth });
-      else if (state.tool === 'circle') fsObjects.push({ type: 'circle', x: (fsStartX + mx) / 2, y: (fsStartY + my) / 2, radiusX: Math.abs(mx - fsStartX) / 2, radiusY: Math.abs(my - fsStartY) / 2, color: state.color, lineWidth: state.lineWidth });
-      else if (state.tool === 'line') fsObjects.push({ type: 'line', x1: fsStartX, y1: fsStartY, x2: mx, y2: my, color: state.color, lineWidth: state.lineWidth });
-      else if (state.tool === 'arrow') fsObjects.push({ type: 'arrow', x1: fsStartX, y1: fsStartY, x2: mx, y2: my, color: state.color, lineWidth: state.lineWidth });
-      else if (state.tool === 'coord-grid') fsObjects.push({ type: 'coord-grid', originX: fsStartX, originY: fsStartY, axisLengthX: mx - fsStartX, axisLengthY: my - fsStartY, tickSpacing: 50, tickLength: 6, showGridLines: false, color: state.color, lineWidth: Math.max(1, state.lineWidth), labelX: 'x', labelY: 'y' });
-      
-      fsCurrentPath = null;
-      redrawFs();
-      saveFsState();
-    });
-    
-    // 快捷键
-    const kh = e => {
-      if (!state.isFlameshotMode) { document.removeEventListener('keydown', kh); return; }
-      const k = e.key.toLowerCase();
-      if (k === 'b') selectFsTool('brush');
-      else if (k === 'e') selectFsTool('eraser');
-      else if (k === 't') selectFsTool('text');
-      else if (k === 'r') selectFsTool('rect');
-      else if (k === 'c') selectFsTool('circle');
-      else if (k === 'l') selectFsTool('line');
-      else if (k === 'a') selectFsTool('arrow');
-      else if (k === 'n') selectFsTool('counter');
-      else if (k === 'x') selectFsTool('coord-grid');
-      else if (k === 'p') {
-        state.isPickingColor = true;
-        fsEditCanvas.style.cursor = 'crosshair';
-        const tip = document.createElement('div');
-        tip.id = 'fs-picker-tip';
-        tip.textContent = '点击图片取色';
-        tip.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.85);color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;z-index:2147483650;';
-        document.body.appendChild(tip);
-      }
-      else if (e.ctrlKey && k === 'z') { e.preventDefault(); undoFs(); }
-      else if (e.ctrlKey && k === 's') { e.preventDefault(); saveFs(); }
-      else if (e.ctrlKey && k === 'c') { e.preventDefault(); copyFs(); }
-      else if (k === 'escape') {
-        if (state.isPickingColor) {
-          state.isPickingColor = false;
-          const tip = document.getElementById('fs-picker-tip');
-          if (tip) tip.remove();
-        } else {
-          exitFs();
-        }
-      }
-    };
-    document.addEventListener('keydown', kh);
-  }
-  
-  function selectFsTool(tool) {
-    state.tool = tool;
-    const tb = document.getElementById('wph-fs-toolbar');
-    if (tb) tb.querySelectorAll('.fs-tool').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
-  }
-  
-  function redrawFs() {
-    const rect = state.flameshotRect;
-    const dpr = window.devicePixelRatio || 1;
-    fsEditCtx.clearRect(0, 0, rect.width, rect.height);
-    fsEditCtx.drawImage(state.flameshotImage, rect.x * dpr, rect.y * dpr, rect.width * dpr, rect.height * dpr, 0, 0, rect.width, rect.height);
-    
-    fsObjects.forEach(o => {
-      fsEditCtx.strokeStyle = o.color;
-      fsEditCtx.fillStyle = o.color;
-      fsEditCtx.lineWidth = o.lineWidth || 3;
-      fsEditCtx.lineCap = 'round';
-      
-      if (o.type === 'freehand' && o.points.length >= 2) {
-        fsEditCtx.beginPath();
-        fsEditCtx.moveTo(o.points[0].x, o.points[0].y);
-        o.points.forEach(p => fsEditCtx.lineTo(p.x, p.y));
-        fsEditCtx.stroke();
-      } else if (o.type === 'eraser' && o.points.length >= 2) {
-        fsEditCtx.globalCompositeOperation = 'destination-out';
-        fsEditCtx.beginPath();
-        fsEditCtx.moveTo(o.points[0].x, o.points[0].y);
-        o.points.forEach(p => fsEditCtx.lineTo(p.x, p.y));
-        fsEditCtx.stroke();
-        fsEditCtx.globalCompositeOperation = 'source-over';
-      } else if (o.type === 'rect') {
-        fsEditCtx.strokeRect(o.x, o.y, o.width, o.height);
-      } else if (o.type === 'circle') {
-        fsEditCtx.beginPath();
-        fsEditCtx.ellipse(o.x, o.y, Math.max(1, o.radiusX), Math.max(1, o.radiusY), 0, 0, Math.PI * 2);
-        fsEditCtx.stroke();
-      } else if (o.type === 'line') {
-        fsEditCtx.beginPath();
-        fsEditCtx.moveTo(o.x1, o.y1);
-        fsEditCtx.lineTo(o.x2, o.y2);
-        fsEditCtx.stroke();
-      } else if (o.type === 'arrow') {
-        fsEditCtx.beginPath();
-        fsEditCtx.moveTo(o.x1, o.y1);
-        fsEditCtx.lineTo(o.x2, o.y2);
-        fsEditCtx.stroke();
-        const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), hl = Math.max(12, o.lineWidth * 4);
-        fsEditCtx.beginPath();
-        fsEditCtx.moveTo(o.x2, o.y2);
-        fsEditCtx.lineTo(o.x2 - hl * Math.cos(a - 0.5), o.y2 - hl * Math.sin(a - 0.5));
-        fsEditCtx.moveTo(o.x2, o.y2);
-        fsEditCtx.lineTo(o.x2 - hl * Math.cos(a + 0.5), o.y2 - hl * Math.sin(a + 0.5));
-        fsEditCtx.stroke();
-      } else if (o.type === 'text') {
-        fsEditCtx.font = `${o.fontSize}px Microsoft YaHei`;
-        fsEditCtx.fillText(o.text, o.x, o.y);
-      } else if (o.type === 'counter') {
-        // 计数圆圈
-        const r = o.radius || 20;
-        
-        // 绘制圆形背景（白色填充）
-        fsEditCtx.beginPath();
-        fsEditCtx.arc(o.x, o.y, r, 0, Math.PI * 2);
-        fsEditCtx.fillStyle = '#fff';
-        fsEditCtx.fill();
-        
-        // 绘制圆形边框
-        fsEditCtx.strokeStyle = o.color;
-        fsEditCtx.lineWidth = Math.max(2, o.lineWidth || 3);
-        fsEditCtx.stroke();
-        
-        // 绘制数字
-        fsEditCtx.fillStyle = o.color;
-        fsEditCtx.font = `bold ${r}px Microsoft YaHei, Arial`;
-        fsEditCtx.textAlign = 'center';
-        fsEditCtx.textBaseline = 'middle';
-        fsEditCtx.fillText(o.number, o.x, o.y);
-      } else if (o.type === 'coord-grid') {
-        drawCoordGridOnCanvas(fsEditCtx, o, false);
-      }
-    });
-  }
-  
-  function drawFsPreview(sx, sy, ex, ey, shiftKey) {
-    // Shift约束
-    const c = constrainShape(sx, sy, ex, ey, shiftKey);
-    ex = c.ex; ey = c.ey;
-    
-    fsEditCtx.strokeStyle = state.color;
-    fsEditCtx.lineWidth = state.lineWidth;
-    fsEditCtx.setLineDash([5, 5]);
-    
-    if (state.tool === 'rect') fsEditCtx.strokeRect(sx, sy, ex - sx, ey - sy);
-    else if (state.tool === 'circle') { fsEditCtx.beginPath(); fsEditCtx.ellipse((sx + ex) / 2, (sy + ey) / 2, Math.abs(ex - sx) / 2, Math.abs(ey - sy) / 2, 0, 0, Math.PI * 2); fsEditCtx.stroke(); }
-    else if (state.tool === 'line' || state.tool === 'arrow') {
-      fsEditCtx.beginPath();
-      fsEditCtx.moveTo(sx, sy);
-      fsEditCtx.lineTo(ex, ey);
-      fsEditCtx.stroke();
-      if (state.tool === 'arrow') {
-        const a = Math.atan2(ey - sy, ex - sx), hl = Math.max(12, state.lineWidth * 4);
-        fsEditCtx.beginPath();
-        fsEditCtx.moveTo(ex, ey);
-        fsEditCtx.lineTo(ex - hl * Math.cos(a - 0.5), ey - hl * Math.sin(a - 0.5));
-        fsEditCtx.moveTo(ex, ey);
-        fsEditCtx.lineTo(ex - hl * Math.cos(a + 0.5), ey - hl * Math.sin(a + 0.5));
-        fsEditCtx.stroke();
-      }
-    }
-    fsEditCtx.setLineDash([]);
-  }
-  
-  function saveFsState() {
-    fsHistory = fsHistory.slice(0, fsHistoryIdx + 1);
-    fsHistory.push(JSON.stringify(fsObjects));
-    fsHistoryIdx++;
-    if (fsHistory.length > 50) { fsHistory.shift(); fsHistoryIdx--; }
-  }
-  
-  function undoFs() {
-    if (fsHistoryIdx > 0) { fsHistoryIdx--; fsObjects = JSON.parse(fsHistory[fsHistoryIdx]); redrawFs(); }
-  }
-  
-  function saveFs() {
-    const link = document.createElement('a');
-    link.download = `screenshot-${Date.now()}.png`;
-    link.href = fsEditCanvas.toDataURL('image/png');
-    link.click();
-    showCopySuccessTip('截图已保存');
-  }
-  
-  async function copyFs() {
-    try {
-      const blob = await new Promise(r => fsEditCanvas.toBlob(r, 'image/png'));
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      showCopySuccessTip('已复制到剪贴板');
-    } catch (e) { saveFs(); }
-  }
-  
-  function exitFs() {
-    state.isFlameshotMode = false;
-    state.isScreenshotMode = false;
-    state.flameshotImage = null;
-    fsObjects = []; fsHistory = []; fsHistoryIdx = -1;
-    
-    const el = document.getElementById('wph-fs-edit'); if (el) el.remove();
-    const tb = document.getElementById('wph-fs-toolbar'); if (tb) tb.remove();
-    const ov = document.getElementById('wph-flameshot-overlay'); if (ov) ov.remove();
-    const so = document.getElementById('wph-screenshot-overlay');
-    if (so) {
-      so.onmousedown = null;
-      so.onmousemove = null;
-      so.onmouseup = null;
-      so.remove();
-    }
-    hideScreenshotTip();
-    
-    if (state.enabled) { canvas.style.display = 'block'; toolbar.style.display = 'block'; }
-  }
-
-  // 下载图片
-  function downloadImage(canvas, filename) {
-    const link = document.createElement('a');
-    link.download = `${filename}-${Date.now()}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  }
-
   // 显示复制成功提示
   function showCopySuccessTip(message = '已复制到剪贴板') {
     const tip = document.createElement('div');
@@ -3128,73 +2701,34 @@
 
   // 退出截图模式
   function exitScreenshotMode() {
-    // 如果在flameshot编辑模式，使用专门的退出函数
-    if (state.isFlameshotMode) {
-      exitFs();
-      return;
-    }
-    
     state.isScreenshotMode = false;
     state.isDrawing = false;
     
     const screenshotOverlay = document.getElementById('wph-screenshot-overlay');
     if (screenshotOverlay) {
-      // 清理事件
       screenshotOverlay.onmousedown = null;
       screenshotOverlay.onmousemove = null;
       screenshotOverlay.onmouseup = null;
       screenshotOverlay.remove();
     }
     
-    const flameshotOverlay = document.getElementById('wph-flameshot-overlay');
-    if (flameshotOverlay) {
-      // 清除画布内容，防止残留
-      const fCtx = flameshotOverlay.getContext('2d');
-      if (fCtx) fCtx.clearRect(0, 0, flameshotOverlay.width, flameshotOverlay.height);
-      flameshotOverlay.remove();
+    const selOverlay = document.getElementById('wph-flameshot-overlay');
+    if (selOverlay) {
+      const fCtx = selOverlay.getContext('2d');
+      if (fCtx) fCtx.clearRect(0, 0, selOverlay.width, selOverlay.height);
+      selOverlay.remove();
     }
     
-    // 清理 flameshot 状态引用
-    state.flameshotCanvas = null;
-    state.flameshotCtx = null;
+    _screenshotCanvas = null;
+    _screenshotCtx = null;
     
     hideScreenshotTip();
     if (previewCanvas) previewCanvas.style.display = 'none';
     updateCursor();
     
-    // 恢复主画布
     if (state.enabled) {
       canvas.style.display = 'block';
       toolbar.style.display = 'block';
-    }
-  }
-
-  async function captureScreenshot() {
-    try {
-      toolbar.style.display = 'none';
-      canvas.style.display = 'none';
-      
-      chrome.tabs.captureVisibleTab(null, { format: 'png' }, (dataUrl) => {
-        toolbar.style.display = 'block';
-        canvas.style.display = 'block';
-        
-        if (chrome.runtime.lastError) {
-          console.error('截图失败:', chrome.runtime.lastError);
-          return;
-        }
-        
-        const img = new Image();
-        img.onload = () => {
-          ctx.clearRect(0, 0, canvas.width / window.devicePixelRatio, canvas.height / window.devicePixelRatio);
-          ctx.drawImage(img, 0, 0, window.innerWidth, window.innerHeight);
-          saveState();
-        };
-        img.src = dataUrl;
-      });
-    } catch (e) {
-      console.error('截图失败:', e);
-      toolbar.style.display = 'block';
-      canvas.style.display = 'block';
     }
   }
 

@@ -4,6 +4,9 @@
   "version": "1.6.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "zh_CN",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
   "permissions": [
     "activeTab",
     "scripting",

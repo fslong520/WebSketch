@@ -63,6 +63,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content/content.js'] });
         await chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: ['content/content.css'] });
+        // 等注入完成
+        await new Promise(r => setTimeout(r, 100));
         const res = await chrome.tabs.sendMessage(tab.id, { action: 'toggle' });
         updateUI(res?.enabled || false);
       } catch {

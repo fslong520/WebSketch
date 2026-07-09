@@ -26,14 +26,9 @@ chrome.action.onClicked.addListener(async (tab) => {
     try {
       await injectAndToggle(tab.id);
     } catch (e) {
-      console.log('Failed:', e);
+      console.error('注入失败:', e);
     }
   }
-});
-
-chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') console.log('WebSketch 已安装');
-  else if (details.reason === 'update') console.log('WebSketch 已更新');
 });
 
 // 监听截图请求
@@ -53,8 +48,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   // 监听剪贴板复制请求
   if (request.action === 'copyToClipboard') {
-    console.log('Background: 收到剪贴板复制请求');
-
     // 在 background service worker 中，navigator.clipboard 是可用的
     // 将 data URL 转换为 blob，然后复制到剪贴板
     fetch(request.dataUrl)
@@ -65,7 +58,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         ]);
       })
       .then(() => {
-        console.log('Background: 剪贴板复制成功');
         sendResponse({ success: true });
       })
       .catch(err => {

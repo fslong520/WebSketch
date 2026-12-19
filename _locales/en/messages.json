@@ -15,6 +15,14 @@
     "message": "Close",
     "description": "Close button tooltip"
   },
+  "toolbar_collapse": {
+    "message": "Collapse panel",
+    "description": "Collapse panel button tooltip"
+  },
+  "toolbar_expand": {
+    "message": "Expand panel",
+    "description": "Expand panel floating button tooltip"
+  },
   "tool_brush": {
     "message": "Brush",
     "description": "Brush tool"

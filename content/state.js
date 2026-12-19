@@ -56,6 +56,19 @@ const state = {
   isDraggingToolbar: false,
   toolbarOffsetX: 0,
   toolbarOffsetY: 0,
+  // 工具栏收起
+  isToolbarCollapsed: false,
+  collapsedLeft: null,
+  collapsedTop: null,
+  // 工具栏拖拽改尺寸
+  isResizingToolbar: false,
+  resizeDir: '',
+  resizeStartX: 0,
+  resizeStartY: 0,
+  resizeStartW: 0,
+  resizeStartH: 0,
+  toolbarPrefWidth: null,
+  toolbarPrefHeight: null,
   // 计数圆圈
   counterNumber: 1,
   // 取色器
@@ -97,6 +110,8 @@ const ICONS = {
   select: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/><circle cx="4" cy="4" r="2.5" fill="currentColor" stroke="none"/></svg>',
   mirrorH: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" stroke="currentColor" stroke-width="1.5"/><path d="m8 8-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m16 8 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mirrorV: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16" stroke="currentColor" stroke-width="1.5"/><path d="m8 16 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m8 8 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  collapse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5 12 15l6-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5 12 9l6 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
 const TOOL_DEFS = [

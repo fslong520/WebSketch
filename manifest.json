@@ -11,7 +11,8 @@
     "activeTab",
     "scripting",
     "tabs",
-    "clipboardWrite"
+    "clipboardWrite",
+    "storage"
   ],
   "action": {
     "default_title": "WebSketch - 绘影",

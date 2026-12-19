@@ -15,6 +15,14 @@
     "message": "关闭",
     "description": "关闭按钮 tooltip"
   },
+  "toolbar_collapse": {
+    "message": "收起面板",
+    "description": "收起面板按钮 tooltip"
+  },
+  "toolbar_expand": {
+    "message": "展开面板",
+    "description": "收起后浮标按钮 tooltip"
+  },
   "tool_brush": {
     "message": "画笔",
     "description": "画笔工具"

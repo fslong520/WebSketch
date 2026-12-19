@@ -4,6 +4,9 @@
  */
 'use strict';
 
+// 浮标按钮仅本文件使用，就地声明（state.js 声明会因本文件不读它而报 unused warn）
+let expandBtn;
+
 // ===== 画布/工具栏/DOM 创建 =====
 
 function createOverlay() {
@@ -39,7 +42,7 @@ function createToolbar() {
   toolbar = document.createElement('div');
   toolbar.id = 'wph-toolbar';
   const _ = chrome.i18n.getMessage.bind(chrome.i18n);
-  toolbar.innerHTML = `<div class="wph-toolbar-header"><span class="wph-title">${_('toolbar_title')}</span><button class="wph-close" title="${_('toolbar_close')}" aria-label="${_('toolbar_close')}">×</button></div>
+  toolbar.innerHTML = `<div class="wph-toolbar-header"><span class="wph-title">${_('toolbar_title')}</span><span class="wph-header-actions"><button class="wph-collapse" title="${_('toolbar_collapse')}" aria-label="${_('toolbar_collapse')}">${icon('collapse')}</button><button class="wph-close" title="${_('toolbar_close')}" aria-label="${_('toolbar_close')}">×</button></span></div>
     <div class="wph-toolbar-body">
       <div class="wph-tool-group">
         ${TOOL_DEFS.map(t => `<button class="wph-tool${t.tool === state.tool ? ' active' : ''}" data-tool="${t.tool}" title="${_(t.label)} (${t.key})" aria-label="${_(t.label)}">${icon(t.icon)}</button>`).join('')}
@@ -84,8 +87,20 @@ function createToolbar() {
       <div class="wph-action-group">
         ${ACTION_DEFS.map(a => `<button class="wph-action" data-action="${a.action}" title="${_(a.label)}" aria-label="${_(a.label)}">${icon(a.icon)}</button>`).join('')}
       </div>
-    </div>`;
+    </div>
+    <div class="wph-resize-handle wph-resize-e" data-resize="e" aria-hidden="true"></div>
+    <div class="wph-resize-handle wph-resize-s" data-resize="s" aria-hidden="true"></div>
+    <div class="wph-resize-handle wph-resize-se" data-resize="se" aria-hidden="true"></div>`;
   document.body.appendChild(toolbar);
+
+  // 收起后的浮标按钮（面板隐藏时独立存活于 body）
+  expandBtn = document.createElement('button');
+  expandBtn.id = 'wph-expand-btn';
+  expandBtn.className = 'wph-expand-btn';
+  expandBtn.title = _('toolbar_expand');
+  expandBtn.setAttribute('aria-label', _('toolbar_expand'));
+  expandBtn.innerHTML = icon('expand');
+  document.body.appendChild(expandBtn);
 }
 
 function createTextInput() {
@@ -244,7 +259,7 @@ function bindEvents() {
   // 工具栏拖动
   const toolbarHeader = toolbar.querySelector('.wph-toolbar-header');
   toolbarHeader.addEventListener('mousedown', (e) => {
-    if (e.target.classList.contains('wph-close')) return;
+    if (e.target.closest('.wph-close, .wph-collapse, .wph-resize-handle')) return;
     state.isDraggingToolbar = true;
     state.toolbarOffsetX = e.clientX - toolbar.offsetLeft;
     state.toolbarOffsetY = e.clientY - toolbar.offsetTop;
@@ -340,6 +355,57 @@ function bindEvents() {
   });
   toolbar.querySelector('.wph-close').addEventListener('click', disable);
 
+  // 收起/展开
+  toolbar.querySelector('.wph-collapse').addEventListener('click', () => setToolbarCollapsed(true));
+  expandBtn.addEventListener('click', () => setToolbarCollapsed(false));
+
+  // 拖拽改尺寸（右缘/下缘/右下角）
+  toolbar.querySelectorAll('.wph-resize-handle').forEach(handle => {
+    handle.addEventListener('mousedown', (e) => {
+      if (state.isToolbarCollapsed) return;
+      e.preventDefault();
+      e.stopPropagation();
+      state.isResizingToolbar = true;
+      state.resizeDir = handle.dataset.resize;
+      state.resizeStartX = e.clientX;
+      state.resizeStartY = e.clientY;
+      state.resizeStartW = toolbar.offsetWidth;
+      state.resizeStartH = toolbar.offsetHeight;
+      if (state.resizeDir.indexOf('e') !== -1) {
+        // 右缘拖动先转左锚，右边缘才跟手（原默认是 right:20 右锚）
+        toolbar.style.left = toolbar.offsetLeft + 'px';
+        toolbar.style.right = 'auto';
+      }
+      toolbar.style.transition = 'none';
+    });
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!state.isResizingToolbar) return;
+    if (state.resizeDir.indexOf('e') !== -1) {
+      const minW = 200;
+      const maxW = Math.max(minW, window.innerWidth - toolbar.offsetLeft - 4);
+      const w = Math.min(maxW, Math.max(minW, state.resizeStartW + e.clientX - state.resizeStartX));
+      toolbar.style.width = w + 'px';
+      state.toolbarPrefWidth = w;
+    }
+    if (state.resizeDir.indexOf('s') !== -1) {
+      const minH = 120;
+      const maxH = Math.max(minH, window.innerHeight - toolbar.offsetTop - 4);
+      const h = Math.min(maxH, Math.max(minH, state.resizeStartH + e.clientY - state.resizeStartY));
+      toolbar.style.height = h + 'px';
+      state.toolbarPrefHeight = h;
+      toolbar.classList.add('wph-user-sized');
+      syncSizedBodyHeight();
+    }
+  });
+  document.addEventListener('mouseup', () => {
+    if (state.isResizingToolbar) {
+      state.isResizingToolbar = false;
+      toolbar.style.transition = '';
+      persistUiPrefs();
+    }
+  });
+
   // Canvas 事件
   canvas.addEventListener('pointerdown', handlePointerDown);
   canvas.addEventListener('pointermove', handlePointerMove);
@@ -430,7 +496,7 @@ function clearCanvas() {
 
 function saveImage() {
   const uiElements = [
-    canvas, toolbar, overlay,
+    canvas, toolbar, overlay, expandBtn,
     document.getElementById('wph-grid-canvas'),
     document.getElementById('wph-screenshot-overlay'),
     document.getElementById('wph-screenshot-tip'),
@@ -486,6 +552,17 @@ function handleResize() {
   previewCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
   if (state.gridEnabled) drawGrid();
   redrawCanvas();
+  // 视口变化后：面板尺寸按新视口重钳位（与写入侧同式），浮标随 applyToolbarVisibility 重钳位
+  if (!toolbar) return;
+  if (state.toolbarPrefWidth) {
+    state.toolbarPrefWidth = Math.min(Math.max(200, window.innerWidth - toolbar.offsetLeft - 4),
+      Math.max(200, state.toolbarPrefWidth));
+  }
+  if (state.toolbarPrefHeight) {
+    state.toolbarPrefHeight = Math.min(Math.max(120, window.innerHeight - toolbar.offsetTop - 4),
+      Math.max(120, state.toolbarPrefHeight));
+  }
+  applyToolbarPrefs();
 }
 
 // ===== 取色器 =====
@@ -681,7 +758,7 @@ function captureSelectedArea() {
   }
 
   const uiElements = [
-    canvas, toolbar, overlay,
+    canvas, toolbar, overlay, expandBtn,
     document.getElementById('wph-grid-canvas'),
     document.getElementById('wph-screenshot-overlay'),
     document.getElementById('wph-screenshot-tip'),
@@ -814,18 +891,117 @@ function exitScreenshotMode() {
 
   if (state.enabled) {
     canvas.style.display = 'block';
-    toolbar.style.display = 'block';
+    applyToolbarVisibility();
   }
 }
 
 // ===== 状态切换 =====
 
+// 工具栏收起状态与尺寸的持久化（chrome.storage.local，扩展级共享）
+const UI_PREFS_KEY = 'wphUiPrefs';
+// 用户手动改过收起/展开后，storage 异步读回不得再覆盖收起态（防 init 读回调晚到竞态）
+let uiPrefsUserActed = false;
+
+function persistUiPrefs() {
+  if (!chrome.storage || !chrome.storage.local) return;
+  try {
+    chrome.storage.local.set({
+      [UI_PREFS_KEY]: {
+        collapsed: !!state.isToolbarCollapsed,
+        width: state.toolbarPrefWidth,
+        height: state.toolbarPrefHeight
+      }
+    });
+  } catch (e) { console.warn('WebSketch: 保存工具栏偏好失败', e); }
+}
+
+function loadUiPrefs() {
+  if (!chrome.storage || !chrome.storage.local) return;
+  try {
+    chrome.storage.local.get(UI_PREFS_KEY, (res) => {
+      const prefs = res && res[UI_PREFS_KEY];
+      if (!prefs) return;
+      // 读回值先过有限性与视口/下限钳制：拒 NaN/Infinity/负值，超大值钳到视口（对齐写入侧钳制）
+      const maxW = Math.max(200, window.innerWidth - 44);
+      const maxH = Math.max(120, window.innerHeight - 44);
+      if (typeof prefs.width === 'number' && Number.isFinite(prefs.width) && prefs.width > 0) {
+        state.toolbarPrefWidth = Math.min(maxW, Math.max(200, prefs.width));
+      }
+      if (typeof prefs.height === 'number' && Number.isFinite(prefs.height) && prefs.height > 0) {
+        state.toolbarPrefHeight = Math.min(maxH, Math.max(120, prefs.height));
+      }
+      if (!uiPrefsUserActed) state.isToolbarCollapsed = !!prefs.collapsed;
+      applyToolbarPrefs();
+    });
+  } catch (e) { console.warn('WebSketch: 读取工具栏偏好失败', e); }
+}
+
+function applyToolbarPrefs() {
+  if (!toolbar) return;
+  if (state.toolbarPrefWidth) toolbar.style.width = state.toolbarPrefWidth + 'px';
+  if (state.toolbarPrefHeight) {
+    toolbar.style.height = state.toolbarPrefHeight + 'px';
+    toolbar.classList.add('wph-user-sized');
+    syncSizedBodyHeight();
+  }
+  applyToolbarVisibility();
+}
+
+// 高度被用户改过后，把面板体高度锁到面板内剩余空间，超出走滚动，不溢出面板
+function syncSizedBodyHeight() {
+  if (!toolbar || !state.toolbarPrefHeight) return;
+  const header = toolbar.querySelector('.wph-toolbar-header');
+  const body = toolbar.querySelector('.wph-toolbar-body');
+  if (!body) return;
+  const headerH = (header && header.offsetHeight) || 44;
+  const innerH = toolbar.clientHeight || (state.toolbarPrefHeight - 2);
+  body.style.height = Math.max(60, innerH - headerH) + 'px';
+  body.style.overflow = 'auto';
+}
+
+// 统一决定面板与收起浮标的显隐；收起不动 canvas/overlay，画布照常可标注
+function applyToolbarVisibility() {
+  if (!toolbar) return;
+  toolbar.style.display = (state.enabled && !state.isToolbarCollapsed) ? 'block' : 'none';
+  if (expandBtn) {
+    const iconVisible = state.enabled && state.isToolbarCollapsed;
+    expandBtn.style.display = iconVisible ? 'flex' : 'none';
+    if (iconVisible) {
+      let left = state.collapsedLeft;
+      let top = state.collapsedTop;
+      if (left === null || top === null) {
+        // 面板从未被拖动过：按默认右上锚点推算原坐标
+        const w = state.toolbarPrefWidth || toolbar.offsetWidth || 292;
+        left = window.innerWidth - w - 20;
+        top = 20;
+      }
+      expandBtn.style.left = Math.max(0, Math.min(window.innerWidth - 44, left)) + 'px';
+      expandBtn.style.top = Math.max(0, Math.min(window.innerHeight - 44, top)) + 'px';
+    }
+  }
+}
+
+function setToolbarCollapsed(collapsed) {
+  if (state.isToolbarCollapsed === collapsed) return;
+  uiPrefsUserActed = true; // 用户已手动决定收起态，晚到的 storage 读回不再覆盖
+  if (collapsed && toolbar) {
+    state.collapsedLeft = toolbar.offsetLeft;
+    state.collapsedTop = toolbar.offsetTop;
+  } else {
+    state.collapsedLeft = null;
+    state.collapsedTop = null;
+  }
+  state.isToolbarCollapsed = collapsed;
+  applyToolbarVisibility();
+  persistUiPrefs();
+}
+
 function enable() {
   if (!canvas || !toolbar) init();
   canvas.style.display = 'block';
-  toolbar.style.display = 'block';
   overlay.style.display = 'block';
   state.enabled = true;
+  applyToolbarVisibility();
   updateCursor();
   if (state.gridEnabled) drawGrid();
   redrawCanvas();
@@ -834,11 +1010,11 @@ function enable() {
 function disable() {
   if (!canvas) return;
   canvas.style.display = 'none';
-  toolbar.style.display = 'none';
   overlay.style.display = 'none';
   previewCanvas.style.display = 'none';
   textInput.style.display = 'none';
   state.enabled = false;
+  applyToolbarVisibility();
 }
 
 function toggle() {
@@ -872,5 +1048,6 @@ function init() {
   createToolbar();
   createTextInput();
   bindEvents();
+  loadUiPrefs();
   saveState();
 }
